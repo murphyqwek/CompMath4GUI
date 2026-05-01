@@ -1,0 +1,196 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ScottPlot="clr-namespace:ScottPlot.Avalonia;assembly=ScottPlot.Avalonia"
+        x:Class="CompMathUI.MainWindow"
+        xmlns:conv="using:Avalonia.Data.Converters"
+        xmlns:local="clr-namespace:CompMath4GUI.Utils"
+        Title="Аппроксимация функции" Width="1200" Height="700" MinWidth="1200"
+        WindowStartupLocation="CenterScreen">
+
+    <Window.Styles>
+        <Style Selector="TextBox.error">
+            <Setter Property="BorderBrush" Value="Red"/>
+            <Setter Property="BorderThickness" Value="2"/>
+        </Style>
+    </Window.Styles>
+
+    <Grid ColumnDefinitions="350, *">
+
+        <Border Grid.Column="0" BorderBrush="Gray" BorderThickness="0,0,1,0" Padding="15">
+            <Grid RowDefinitions="Auto, *, Auto, Auto">
+                
+                <StackPanel Grid.Row="0" Spacing="10" Margin="0,0,0,15">
+                    <TextBlock Text="Ввод данных" FontWeight="Bold" FontSize="18"/>
+                    <Grid ColumnDefinitions="*, *">
+                        <Button Name="BtnImport" Content="Импорт из файла" Grid.Column="0" Margin="0,0,5,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="BtnImport_Click"/>
+                        <Button Name="BtnExport" Content="Сохранить в файл" Grid.Column="1" Margin="5,0,0,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="BtnExport_Click"/>
+                    </Grid>
+                    <TextBlock Text="Задайте от 8 до 12 точек:" Margin="0,10,0,0"/>
+                </StackPanel>
+
+                <ScrollViewer Grid.Row="1">
+                    <ItemsControl Name="PointsItemsControl">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="local:InputRow">
+                                <Grid ColumnDefinitions="Auto, *, *, Auto" Margin="0,2">
+                                    <TextBlock Text="{Binding Index}" VerticalAlignment="Center" Width="30"/>
+                                    <TextBox Grid.Column="1" Text="{Binding X}" Margin="0,0,5,0" Watermark="X" Classes.error="{Binding HasError}"/>
+                                    <TextBox Grid.Column="2" Text="{Binding Y}" Margin="5,0,0,0" Watermark="Y" Classes.error="{Binding HasError}"/>
+                
+                                    <Button Grid.Column="3" Content="❌" Background="Transparent" Foreground="Red"
+                                            Margin="5,0,0,0" Click="BtnRemoveRow_Click" ToolTip.Tip="Удалить точку"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+
+                <StackPanel Grid.Row="2" Spacing="10" Margin="0,15,0,0">
+                    <Button Name="BtnAddRow" Content="+ Добавить точку" HorizontalAlignment="Center" Click="BtnAddRow_Click"/>
+
+                    <TextBlock Name="TxtInputError" Foreground="Red" TextWrapping="Wrap" FontWeight="Bold"/>
+                    <Button Name="BtnCalculate" Content="РАССЧИТАТЬ" FontSize="16" FontWeight="Bold" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Background="#0078D7" Foreground="White" Click="BtnCalculate_Click"/>
+                </StackPanel>
+
+                <Border Grid.Row="3" Background="#E6F2FF" Padding="10" Margin="0,15,0,0" CornerRadius="5">
+                    <StackPanel>
+                        <TextBlock Text="Лучшая аппроксимация:" FontSize="14" Foreground="Gray"/>
+                        <TextBlock Name="TxtBestApproximation" Text="Пока не рассчитано" FontSize="16" FontWeight="Bold" Foreground="#005A9E"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <TabControl Grid.Column="1" Margin="10">
+            <TabControl.Resources>
+                <DataTemplate x:Key="ResultRowTemplate" x:DataType="local:ResultRow">
+                    <Grid ColumnDefinitions="*,*,*,*" Margin="0,2">
+                        <TextBlock Grid.Column="0" Text="{Binding X, StringFormat={}{0:F4}}"/>
+                        <TextBlock Grid.Column="1" Text="{Binding Y, StringFormat={}{0:F4}}"/>
+                        <TextBlock Grid.Column="2" Text="{Binding Phi, StringFormat={}{0:F4}}"/>
+                        <TextBlock Grid.Column="3" Text="{Binding Epsilon, StringFormat={}{0:F4}}"/>
+                    </Grid>
+                </DataTemplate>
+            </TabControl.Resources>
+
+            <TabItem Header="Линейная">
+                <Grid RowDefinitions="*, Auto">
+                    <ScottPlot:AvaPlot Name="PlotLinear" Grid.Row="0"/>
+                    <Grid Grid.Row="1" ColumnDefinitions="*, *" Margin="10">
+                        <StackPanel Grid.Column="0" Spacing="5" Margin="0,0,10,0">
+                            <TextBlock Name="TxtErrorLinear" Foreground="Red" FontWeight="Bold" TextWrapping="Wrap" IsVisible="{Binding $self.Text, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}"/>
+                            <TextBlock Name="TxtFormulaLinear" Text="Формула: " FontWeight="Bold"/>
+                            <TextBlock Name="TxtDeviationLinear" Text="СКО: "/>
+                            <TextBlock Name="TxtR2Linear" Text="R²: "/>
+                            <TextBlock Name="TxtPearson" Text="Коэфф. Пирсона: "/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1">
+                            <Grid ColumnDefinitions="*,*,*,*">
+                                <TextBlock Grid.Column="0" Text="X" FontWeight="Bold"/><TextBlock Grid.Column="1" Text="Y" FontWeight="Bold"/><TextBlock Grid.Column="2" Text="Ф(X)" FontWeight="Bold"/><TextBlock Grid.Column="3" Text="Ош." FontWeight="Bold"/>
+                            </Grid>
+                            <ScrollViewer Height="100"><ItemsControl Name="TableLinear" ItemTemplate="{StaticResource ResultRowTemplate}"/></ScrollViewer>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="Квадратичная">
+                <Grid RowDefinitions="*, Auto">
+                    <ScottPlot:AvaPlot Name="PlotQuadratic" Grid.Row="0"/>
+                    <Grid Grid.Row="1" ColumnDefinitions="*, *" Margin="10">
+                        <StackPanel Grid.Column="0" Spacing="5" Margin="0,0,10,0">
+                            <TextBlock Name="TxtErrorQuadratic" Foreground="Red" FontWeight="Bold" TextWrapping="Wrap" IsVisible="{Binding $self.Text, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}"/>
+                            <TextBlock Name="TxtFormulaQuadratic" Text="Формула: " FontWeight="Bold"/>
+                            <TextBlock Name="TxtDeviationQuadratic" Text="СКО: "/>
+                            <TextBlock Name="TxtR2Quadratic" Text="R²: "/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1">
+                            <Grid ColumnDefinitions="*,*,*,*"><TextBlock Grid.Column="0" Text="X" FontWeight="Bold"/><TextBlock Grid.Column="1" Text="Y" FontWeight="Bold"/><TextBlock Grid.Column="2" Text="Ф(X)" FontWeight="Bold"/><TextBlock Grid.Column="3" Text="Ош." FontWeight="Bold"/></Grid>
+                            <ScrollViewer Height="100"><ItemsControl Name="TableQuadratic" ItemTemplate="{StaticResource ResultRowTemplate}"/></ScrollViewer>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="Кубическая">
+                <Grid RowDefinitions="*, Auto">
+                    <ScottPlot:AvaPlot Name="PlotCubic" Grid.Row="0"/>
+                    <Grid Grid.Row="1" ColumnDefinitions="*, *" Margin="10">
+                        <StackPanel Grid.Column="0" Spacing="5" Margin="0,0,10,0">
+                            <TextBlock Name="TxtErrorCubic" Foreground="Red" FontWeight="Bold" TextWrapping="Wrap" IsVisible="{Binding $self.Text, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}"/>
+                            <TextBlock Name="TxtFormulaCubic" Text="Формула: " FontWeight="Bold"/>
+                            <TextBlock Name="TxtDeviationCubic" Text="СКО: "/>
+                            <TextBlock Name="TxtR2Cubic" Text="R²: "/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1">
+                            <Grid ColumnDefinitions="*,*,*,*"><TextBlock Grid.Column="0" Text="X" FontWeight="Bold"/><TextBlock Grid.Column="1" Text="Y" FontWeight="Bold"/><TextBlock Grid.Column="2" Text="Ф(X)" FontWeight="Bold"/><TextBlock Grid.Column="3" Text="Ош." FontWeight="Bold"/></Grid>
+                            <ScrollViewer Height="100"><ItemsControl Name="TableCubic" ItemTemplate="{StaticResource ResultRowTemplate}"/></ScrollViewer>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="Степенная">
+                <Grid RowDefinitions="*, Auto">
+                    <ScottPlot:AvaPlot Name="PlotPower" Grid.Row="0"/>
+                    <Grid Grid.Row="1" ColumnDefinitions="*, *" Margin="10">
+                        <StackPanel Grid.Column="0" Spacing="5" Margin="0,0,10,0">
+                            <TextBlock Name="TxtErrorPower" Foreground="Red" FontWeight="Bold" TextWrapping="Wrap" IsVisible="{Binding $self.Text, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}"/>
+                            <TextBlock Name="TxtFormulaPower" Text="Формула: " FontWeight="Bold"/>
+                            <TextBlock Name="TxtDeviationPower" Text="СКО: "/>
+                            <TextBlock Name="TxtR2Power" Text="R²: "/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1">
+                            <Grid ColumnDefinitions="*,*,*,*"><TextBlock Grid.Column="0" Text="X" FontWeight="Bold"/><TextBlock Grid.Column="1" Text="Y" FontWeight="Bold"/><TextBlock Grid.Column="2" Text="Ф(X)" FontWeight="Bold"/><TextBlock Grid.Column="3" Text="Ош." FontWeight="Bold"/></Grid>
+                            <ScrollViewer Height="100"><ItemsControl Name="TablePower" ItemTemplate="{StaticResource ResultRowTemplate}"/></ScrollViewer>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="Логарифмическая">
+                <Grid RowDefinitions="*, Auto">
+                    <ScottPlot:AvaPlot Name="PlotLogarithmic" Grid.Row="0"/>
+                    <Grid Grid.Row="1" ColumnDefinitions="*, *" Margin="10">
+                        <StackPanel Grid.Column="0" Spacing="5" Margin="0,0,10,0">
+                            <TextBlock Name="TxtErrorLogarithmic" Foreground="Red" FontWeight="Bold" TextWrapping="Wrap" IsVisible="{Binding $self.Text, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}"/>
+                            <TextBlock Name="TxtFormulaLogarithmic" Text="Формула: " FontWeight="Bold"/>
+                            <TextBlock Name="TxtDeviationLogarithmic" Text="СКО: "/>
+                            <TextBlock Name="TxtR2Logarithmic" Text="R²: "/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1">
+                            <Grid ColumnDefinitions="*,*,*,*"><TextBlock Grid.Column="0" Text="X" FontWeight="Bold"/><TextBlock Grid.Column="1" Text="Y" FontWeight="Bold"/><TextBlock Grid.Column="2" Text="Ф(X)" FontWeight="Bold"/><TextBlock Grid.Column="3" Text="Ош." FontWeight="Bold"/></Grid>
+                            <ScrollViewer Height="100"><ItemsControl Name="TableLogarithmic" ItemTemplate="{StaticResource ResultRowTemplate}"/></ScrollViewer>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="Экспоненциальная">
+                <Grid RowDefinitions="*, Auto">
+                    <ScottPlot:AvaPlot Name="PlotExponential" Grid.Row="0"/>
+                    <Grid Grid.Row="1" ColumnDefinitions="*, *" Margin="10">
+                        <StackPanel Grid.Column="0" Spacing="5" Margin="0,0,10,0">
+                            <TextBlock Name="TxtErrorExponential" Foreground="Red" FontWeight="Bold" TextWrapping="Wrap" IsVisible="{Binding $self.Text, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}"/>
+                            <TextBlock Name="TxtFormulaExponential" Text="Формула: " FontWeight="Bold"/>
+                            <TextBlock Name="TxtDeviationExponential" Text="СКО: "/>
+                            <TextBlock Name="TxtR2Exponential" Text="R²: "/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1">
+                            <Grid ColumnDefinitions="*,*,*,*"><TextBlock Grid.Column="0" Text="X" FontWeight="Bold"/><TextBlock Grid.Column="1" Text="Y" FontWeight="Bold"/><TextBlock Grid.Column="2" Text="Ф(X)" FontWeight="Bold"/><TextBlock Grid.Column="3" Text="Ош." FontWeight="Bold"/></Grid>
+                            <ScrollViewer Height="100"><ItemsControl Name="TableExponential" ItemTemplate="{StaticResource ResultRowTemplate}"/></ScrollViewer>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="ВСЕ">
+                <Grid RowDefinitions="*, Auto">
+                    <ScottPlot:AvaPlot Name="PlotAll" Grid.Row="0"/>
+                    <TextBlock Grid.Row="1" Margin="10" Text="Сводный график всех успешных аппроксимаций" HorizontalAlignment="Center" FontWeight="Bold"/>
+                </Grid>
+            </TabItem>
+            
+        </TabControl>
+    </Grid>
+</Window>

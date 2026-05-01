@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="CompMath4GUI/CompMath4GUI.csproj" />
+  <Project Path="Core/Core.csproj" Id="f88bc725-4d31-4845-99ad-42b8063df0c7" />
+</Solution>
